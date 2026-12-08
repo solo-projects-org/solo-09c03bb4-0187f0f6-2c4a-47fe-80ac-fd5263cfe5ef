@@ -1,0 +1,41 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nv12-batch-crops:latest
+    container_name: nv12-batch-api
+    ports:
+      - "8000:8000"
+    environment:
+      - NV12_LIB_PATH=/app/build/libnv12batch.so
+      - NV12_MAX_BATCH_BYTES=268435456
+    restart: unless-stopped
+    # Callable example against the running service:
+    #   python examples/call_api.py --base-url http://localhost:8000
+    #   bash examples/curl_example.sh
+
+  # One-off native benchmark (fused vs full-frame baseline) on the fixed
+  # fixture. Run with:
+  #   docker compose --profile bench run --rm bench
+  # Report is written to ./reports/benchmark_report.json on the host.
+  bench:
+    image: nv12-batch-crops:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["bench"]
+    container_name: nv12-batch-bench
+    command:
+      - /app/build/nv12_bench
+      - --manifest
+      - /app/fixtures/bench_manifest.tsv
+      - --out
+      - /app/reports/benchmark_report.json
+      - --warmup
+      - "20"
+      - --iters
+      - "200"
+    volumes:
+      - ./reports:/app/reports
+    restart: "no"

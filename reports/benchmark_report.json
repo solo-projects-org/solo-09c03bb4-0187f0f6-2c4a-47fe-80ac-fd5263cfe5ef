@@ -1,0 +1,59 @@
+{
+  "tool": "nv12_batch_bench",
+  "generated_at_utc": "2026-12-08T16:57:56Z",
+  "host": {
+    "sysname": "Linux",
+    "release": "7.0.0-42-generic",
+    "machine": "x86_64",
+    "cpu_model": "Intel(R) Core(TM) i5-8279U CPU @ 2.40GHz",
+    "logical_cores": 8
+  },
+  "fixture_manifest": "fixtures/bench_manifest.tsv",
+  "batch": {
+    "frame_count": 4,
+    "crop_count": 15,
+    "crop_width": 224,
+    "crop_height": 224,
+    "tensor_shape_nchw": [15, 3, 224, 224],
+    "tensor_float_count": 2257920,
+    "tensor_bytes": 9031680
+  },
+  "methodology": {
+    "warmup_iterations": 20,
+    "timed_iterations": 200,
+    "sampling": "alternating fused/baseline rounds in one process after warmup",
+    "timer": "std::chrono::steady_clock wall time of one full batch call",
+    "memory_accounting": "tracked temporary heap buffers only; input NV12 planes and caller-owned output tensors are excluded",
+    "color": "BT.601 limited-range float formula, clamp 0..255, divide by 255; shared cpp/color.h"
+  },
+  "paths": {
+    "fused_direct": {
+      "description": "NV12 -> RGB float32 NCHW directly at selected crop coordinates; no full-frame RGB intermediate",
+      "median_ms": 11.3301,
+      "min_ms": 10.0873,
+      "mean_ms": 11.9211,
+      "p95_ms": 15.0761,
+      "temp_peak_bytes": 0,
+      "temp_peak_mib": 0.0
+    },
+    "baseline_fullframe_then_crop": {
+      "description": "convert each referenced full frame to packed float32 RGB (clamped BT.601 values) temp image, then crop and normalize",
+      "median_ms": 15.9803,
+      "min_ms": 13.9328,
+      "mean_ms": 17.1416,
+      "p95_ms": 22.9931,
+      "temp_layout": "packed RGB float32 per full frame",
+      "temp_peak_bytes": 11059200,
+      "temp_peak_mib": 10.5469,
+      "temp_buffer_count": 4,
+      "temp_cumulative_bytes": 16453632
+    }
+  },
+  "median_speedup_baseline_over_fused": 1.41043,
+  "parity": {
+    "compared_float_values": 2257920,
+    "exact_bitwise_mismatches": 0,
+    "max_abs_diff": 0
+  },
+  "status": "PASS"
+}

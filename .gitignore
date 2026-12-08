@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Native build outputs (rebuilt by `make lib bench-bin` / Docker build)
+build/
+
+# Large one-off smoke artifacts
+reports/api_response.json
+reports/*.log

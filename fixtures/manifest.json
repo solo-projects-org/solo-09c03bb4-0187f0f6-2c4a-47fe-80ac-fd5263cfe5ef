@@ -1,0 +1,185 @@
+{
+  "seed": 20261208,
+  "description": "Fixed sparse+overlapping NV12 crop fixture",
+  "crop_width": 224,
+  "crop_height": 224,
+  "color": "BT.601 limited-range; clamp 0..255 then /255",
+  "chroma_mapping": "UV pair at floor(sx/2),floor(sy/2) of the selected source coordinate; odd crop origins allowed",
+  "oob_fill": 0,
+  "frames": [
+    {
+      "frame_id": "cam-a-f1",
+      "width": 320,
+      "height": 240,
+      "y_stride": 320,
+      "uv_stride": 320,
+      "y_file": "frames/cam-a-f1.y",
+      "uv_file": "frames/cam-a-f1.uv",
+      "y_bytes": 76800,
+      "uv_bytes": 38400,
+      "y_padding_byte": 170,
+      "uv_padding_byte": 222
+    },
+    {
+      "frame_id": "cam-b-f2",
+      "width": 640,
+      "height": 480,
+      "y_stride": 656,
+      "uv_stride": 656,
+      "y_file": "frames/cam-b-f2.y",
+      "uv_file": "frames/cam-b-f2.uv",
+      "y_bytes": 314880,
+      "uv_bytes": 157440,
+      "y_padding_byte": 170,
+      "uv_padding_byte": 222
+    },
+    {
+      "frame_id": "cam-c-f3",
+      "width": 1280,
+      "height": 720,
+      "y_stride": 1280,
+      "uv_stride": 1296,
+      "y_file": "frames/cam-c-f3.y",
+      "uv_file": "frames/cam-c-f3.uv",
+      "y_bytes": 921600,
+      "uv_bytes": 466560,
+      "y_padding_byte": 170,
+      "uv_padding_byte": 222
+    },
+    {
+      "frame_id": "cam-d-f4",
+      "width": 256,
+      "height": 256,
+      "y_stride": 288,
+      "uv_stride": 272,
+      "y_file": "frames/cam-d-f4.y",
+      "uv_file": "frames/cam-d-f4.uv",
+      "y_bytes": 73728,
+      "uv_bytes": 34816,
+      "y_padding_byte": 170,
+      "uv_padding_byte": 222
+    }
+  ],
+  "crops": [
+    {
+      "frame_id": "cam-c-f3",
+      "workpiece_id": "WP-SPARSE-01",
+      "x": 41,
+      "y": 27,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-c-f3",
+      "workpiece_id": "WP-SPARSE-02",
+      "x": 980,
+      "y": 120,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-c-f3",
+      "workpiece_id": "WP-SPARSE-03",
+      "x": 1150,
+      "y": 600,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-c-f3",
+      "workpiece_id": "WP-SPARSE-04",
+      "x": 10,
+      "y": 690,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-b-f2",
+      "workpiece_id": "WP-OVL-01",
+      "x": 100,
+      "y": 80,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-b-f2",
+      "workpiece_id": "WP-OVL-02",
+      "x": 112,
+      "y": 92,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-b-f2",
+      "workpiece_id": "WP-OVL-03",
+      "x": 124,
+      "y": 104,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-b-f2",
+      "workpiece_id": "WP-OVL-04",
+      "x": 106,
+      "y": 86,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-b-f2",
+      "workpiece_id": "WP-OVL-05",
+      "x": 560,
+      "y": 300,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-a-f1",
+      "workpiece_id": "WP-TINY-01",
+      "x": 1,
+      "y": 1,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-a-f1",
+      "workpiece_id": "WP-TINY-02",
+      "x": 150,
+      "y": 60,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-a-f1",
+      "workpiece_id": "WP-TINY-03",
+      "x": 0,
+      "y": 0,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-d-f4",
+      "workpiece_id": "WP-PAD-01",
+      "x": 16,
+      "y": 16,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-d-f4",
+      "workpiece_id": "WP-PAD-02",
+      "x": 40,
+      "y": 20,
+      "width": 224,
+      "height": 224
+    },
+    {
+      "frame_id": "cam-c-f3",
+      "workpiece_id": "WP-DUP-01",
+      "x": 41,
+      "y": 27,
+      "width": 224,
+      "height": 224
+    }
+  ]
+}

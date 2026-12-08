@@ -1,0 +1,10 @@
+.git
+.gitignore
+build
+reports/*.json
+__pycache__
+**/__pycache__
+*.pyc
+.venv
+venv
+/tmp
