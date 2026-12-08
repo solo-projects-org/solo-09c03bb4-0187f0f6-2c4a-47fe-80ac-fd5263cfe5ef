@@ -139,3 +139,164 @@ $ PYTHON=/tmp/venvtest/bin/python bash scripts/selftest.sh   # 退出码 0
    超大批量受 `NV12_MAX_BATCH_BYTES`（默认 256 MiB 输出）保护。
 5. 未做 git commit/push（用户未要求）；如需提交，提交信息将按要求附带
    `Co-Authored-By: Claude Code <noreply@anthropic.com>`。
+
+---
+
+# 第二轮交付（2026-12-08 晚）：复判断尾结果核对 API
+
+任务：复判进程提前退出会留下半截 JSON，值班员要找出哪些裁窗需要重跑。
+新增以裁窗响应 `workpiece_ids` 为清单、分片接收 UTF-8 JSON 结果数组的核对 API，
+并交付三种传输回放、不同置信度数组尺寸的开销测量与交付前全量复跑。
+
+## R1. 任务要求 → 交付对照
+
+| # | 要求 | 交付物 / 落实位置 | 状态 |
+|---|---|---|---|
+| 1 | 以裁窗响应 `workpiece_ids` 为清单（裁窗原序，下标=从 0 起序号） | `POST /v1/review/sessions` 接受 `workpiece_ids` 或整个 `crop_response`（自动取 `crop_response.workpiece_ids`）；回放先真实调用 `/v1/nv12/batch-crops` 取 15 个 ID 再建会话 | ✅ 实测 |
+| 2 | 分片接收 UTF-8 JSON 结果数组 | `POST /v1/review/sessions/{id}/results` 经 `request.stream()` 逐块接收→临时 spool→64 KiB 块流式解析；另有单次信封 `POST /v1/review/reconcile`（别名 `/api/v1/review/reconcile`） | ✅ 实测 |
+| 3 | 每项含从 0 起序号、工件号、0/1 判定，可附像素置信度数组 | `app/review_parser.py` 状态机提取 `seq/workpiece_id/verdict/conf`；`verdict` 仅接受整数 0/1（`true`、`1.0` 判无效）；`conf` 为可选数字数组 | ✅ 49 测试 |
+| 4 | 结果可乱序；同窗同判定只计一次 | 按 `seq` 归桶、按清单原序输出；重复 `(seq,wpid,verdict)` 折叠，`observed.occurrences/duplicate_collapsed` 留痕（回放 seq2 两次重复→折叠 1） | ✅ 实测 |
+| 5 | 判定冲突/工件号错配/缺报须重跑 | 原因码 `VERDICT_CONFLICT` / `WORKPIECE_MISMATCH` / `MISSING`（及 `INVALID_VERDICT`、`MISSING_WORKPIECE_ID`）；`rerun` 严格按原序 | ✅ 实测 |
+| 6 | 清单外序号另报 | `out_of_manifest` 按 seq 分组（含 `seq=15/99/-1` 与缺 seq 的 `null`），原因 `SEQ_OUT_OF_MANIFEST` / `SEQ_MISSING_OR_INVALID` | ✅ 实测 |
+| 7 | 断尾指出截断，保留此前完整且核对通过的判定 | 项对象闭合 `}` 才入报告；EOF 中断置 `truncated=true`+`truncation.reason/at_bytes/complete_items_preserved`；业务结论一律 HTTP 200 | ✅ 26 回放断言 |
+| 8 | 按裁窗原序返回可用判定和重跑清单 | `windows`（N 项全量明细，原序）+ `usable` / `rerun` 派生列表均按 `seq` 升序 | ✅ 实测 |
+| 9 | 标出视角未齐的工件 | 清单允许同一 `workpiece_id` 对应多个 seq（多相机视角）；`incomplete_views` 按工件分组给出 `view_seqs/available/unavailable_seqs/reasons`；三相机同工件场景实测只标 `WP-MV-A`（缺 seq4） | ✅ 实测 |
+| 10 | 任意字节切分结论一致 | 解析器为严格增量状态机 + 增量 UTF-8 解码（切在多字节字符中间也正确）；测试对小报文**穷举每个切分点**、大数组跑 10 档分片矩阵与逐字节中文；真实 uvicorn 上 1 字节/写重放 90 KB 与整块语义逐字段相等；服务端先重组落盘再解析，HTTP 分块不影响结果 | ✅ 测试+回放 |
+| 11 | conf 数组 >64 KiB 仍可核对，解析额外内存不随长度增长 | `conf` 逐 token 扫描，只保留 count/Kahan 和/min/max/越界数/BLAKE2b 摘要（O(1) 状态，绝不构造 float 列表）；文件驱动解析；实测 64 KiB→4 MiB（466,033 值）`parse_peak` 恒定 136.4 KiB | ✅ 基准报告 |
+| 12 | 报告解析内存峰值、临时文件峰值、收完报文到出清单耗时 | 每响应 `metrics`：`parse_peak_bytes`（请求内 tracemalloc 峰值）、`process_max_rss_bytes`、`temp_spool_bytes`/`temp_peak_bytes`（spool 台账）、`finalize_ms`（末字节→清单）、`body_bytes`、`confidence_values_scanned` | ✅ 实测 |
+| 13 | Docker Compose 启动 + 同批整块/逐字节/断尾 API 回放 | `docker-compose.yml` 新增 `api` healthcheck 与 `review-replay`（profile `replay`，depends healthy）、`review-bench`（profile `review-bench`）；`examples/replay_review.py` 三种回放+信封交叉+多视角，26/26 | ✅ 文件齐备；沙箱无 Docker，等价原生验证见 R5 |
+| 14 | 不同大小 conf 数组测开销 | `tools/bench_review.py` 六档 0/1 KiB/64 KiB/128 KiB/1 MiB/4 MiB ×（1 预热+3 次），写 `reports/review_overhead_report.json`，含有界内存回归阈值（16 MiB，超则退出 1） | ✅ 实测 |
+| 15 | 交付前对照改动跑一遍，写清做成/测到/剩余 | `scripts/selftest.sh` 扩为 6 步全流程并退出 0；本文件 R3–R5；README 新增完整 API 章节与实测表 | ✅ |
+
+## R2. 做成了什么
+
+**新增三个模块（约 1,630 行，纯标准库，无新依赖）**
+
+- `app/review_parser.py`（894 行）：增量 JSON 状态机解析器。状态栈覆盖顶层数组/信封对象、
+  键与字符串（含 `\uXXXX` 与代理对、转义）、整数/浮点 token、`conf` 数字数组流式统计、
+  未知字段值的任意深度跳过；`StreamingReviewParser.feed_bytes()` 接受任意字节块，
+  `finish()` 产出 `ParseReport`（完整项、截断标志与原因、语法错误与字符偏移、信封清单）。
+  `ConfStats` 以 O(1) 状态核对置信度数组并给出确定性 BLAKE2b 摘要；兼容前导 UTF-8 BOM。
+  另提供 `parse_result_array_bytes`（测试用）与 `parse_result_array_file`（64 KiB 块驱动）。
+- `app/review_engine.py`（461 行）：纯函数 `reconcile(manifest, report)` 实现全部核对规则、
+  原序 `windows/usable/rerun`、`out_of_manifest` 分组、按工件聚合的 `incomplete_views`；
+  `SessionStore`（TTL+容量上限的内存清单会话）、`TempLedger/TempSpool`（临时文件台账与
+  用后即删）、`TracmallocPeak`（请求级 tracemalloc 峰值，已在 tracing 时不重复 stop）、
+  `process_max_rss_bytes`。
+- `app/review_api.py`（278 行）：5 条路由（会话创建/查询、会话结果流式上传、信封核对
+  及其 `/api` 别名），统一复用既有 `BatchRejected` 结构化错误处理；收包→spool→
+  计时+计量→解析→核对→指标块；body 上限 `NV12_REVIEW_MAX_BODY_BYTES`（默认 256 MiB，
+  超限 413），临时目录 `NV12_REVIEW_TMPDIR`。
+- `app/main.py`：挂载 `review_router`，根路由与 OpenAPI 标题/描述列出新端点。
+
+**工程与证据**
+
+- `tests/test_review.py`（552 行，35 个新用例）：解析器切分不变性穷举/矩阵、断尾、
+  多字节、坏 JSON、BOM、大数组内存有界；引擎全部规则与多视角；TestClient 下会话/信封/
+  逐字节 chunked/截断/404/400/415/指标契约。全仓 **49 passed**（原 14 + 新 35）。
+- `examples/replay_review.py`（547 行，纯标准库 `http.client` 精确控制写块）：真实夹具
+  裁窗→取 `workpiece_ids`→建会话→整块/1 字节/7/64/4096 分片/断尾前缀（整块+逐字节）/
+  信封交叉/三相机多视角；26 项断言，写 `reports/review_replay_report.json`。
+- `tools/bench_review.py`（242 行）：六档置信度尺寸开销与内存测量，写
+  `reports/review_overhead_report.json`（含每轮原始记录、中位表、内存检查），`--quick`
+  供 selftest。
+- `docker-compose.yml`：api 增加 healthcheck 与 `NV12_REVIEW_*` 环境；新增
+  `review-replay`（profile `replay`）与 `review-bench`（profile `review-bench`），
+  均 `depends_on: api (service_healthy)` 并挂载 `./reports`。
+- `Makefile` 增加 `review-test / review-replay / review-bench` 目标与 `REVIEW_BASE_URL`；
+  `scripts/selftest.sh` 扩为 6 步（新增第 6 步回放+quick 基准）；`README.md` 增加
+  “复判结果断尾核对 API”整章（契约/规则表/响应示例/切分不变性/指标/回放命令/实测表）、
+  目录结构、配置项与测试数，并把原生基准表更新为最近一次 selftest 复跑值。
+
+## R3. 测到了什么（本机沙箱，2026-12-08 UTC）
+
+环境：Linux 7.0 x86_64（i5-8279U，8 逻辑核），g++ 12.2；Python 3.11.2；
+依赖装在 `/tmp/review-venv`（fastapi 0.115.6 / pydantic 2.10.4 / uvicorn 0.34.0 /
+pytest 8.3.4 / numpy 2.2.1 / httpx 0.28.1，与 `requirements-dev.txt` 钉版本一致；
+另仅为校验 compose 安装了 pyyaml，未写入项目依赖）。
+
+1. **全量自测一键通过**：`PYTHON=/tmp/review-venv/bin/python bash scripts/selftest.sh`
+   退出码 0（日志 `/tmp/selftest-review.log`）。各阶段：C++ 库/基准编译；夹具再生成；
+   原生基准
+   `2,257,920/2,257,920` 值 0 差异 PASS（融合中位 10.73 ms、临时峰值 0 B；基线
+   15.01 ms、峰值 11,059,200 B，加速 1.40×）；该次 selftest 内 `pytest tests -q`
+   → **48 passed**（彼时复核模块 34 例）；真实 uvicorn（127.0.0.1:8000，镜像 CMD
+   同形态）+ `examples/call_api.py` → PASS（shape `[15,3,224,224]`）；复核回放
+   **26/26**；quick 开销内存检查 pass。交付前又补了一个前导 BOM 容忍用例
+   （见 R2/R4），最终代码直接跑 `pytest tests -q` → **49 passed**，并在最终代码的
+   8012 实例上重跑回放 26/26（见下条）。
+2. **最终代码又在 8012 端口实跑复核回放**（BOM 改动之后）：
+   `reports/review_replay_report.json`（21:43Z）`all_pass=true, 26/26`。关键结论：
+   - 15 个真实裁窗 ID 作清单；构造 17 个乱序结果项（含重复、冲突、错配、缺报、
+     seq 15/99/-1/缺 seq、9,000 值 conf）→ 整块与所有分片粒度的语义报告完全相等；
+     `usable=[0,2,5,6,7,9,10,11,12,13,14]`、`rerun=[1(MISSING),3(CONFLICT),
+     4(MISMATCH),8(MISSING)]`、OOM=`[15,99]`、重复 seq2 occurrences=2/collapsed=1。
+   - 断尾前缀 89,428 B（切在第 7 项字符串中）→ `truncated=true`、保留 6 个完整项、
+     可用 `[0,2,5,10,14]`，逐字节重放同一前缀结论一致。
+   - 多视角重标批次（WP-MV-A 占 seq 0/4/9 三个相机视角，seq4 缺报）→
+     `incomplete_views` 仅 `WP-MV-A`，`unavailable_seqs=[4]`。
+   - 指标实例（90,017 B 体、9,003 conf 值）：`finalize_ms≈276–475`、
+     `parse_peak_bytes≈140–143 KiB`、`temp_spool_bytes=90,017`、进程 `temp_peak`
+     随请求增长到最大报文。
+   - 另用真实 HTTP 验证前导 UTF-8 BOM 报文 → 200 complete 且判定正确。
+3. **置信度尺寸开销**（`reports/review_overhead_report.json`，真实 uvicorn，
+   每档 1 预热+3 计时中位；清单为真实裁窗响应 15 ID，大数组挂 seq0）：
+
+   | 目标 conf | conf 值数 | 序列化 conf | 请求体 | finalize 中位(ms，含 tracemalloc 计量) | 客户端中位(ms) | parse 峰值中位 |
+   |---:|---:|---:|---:|---:|---:|---:|
+   | 0（无 conf） | 0 | 0 B | 845 B | 3.90 | 7.53 | 75.4 KiB |
+   | 1 KiB | 113 | 1,001 B | 1,968 B | 10.70 | 13.75 | 77.1 KiB |
+   | 64 KiB | 7,281 | 64,718 B | 72,853 B | 207.65 | 210.91 | **136.4 KiB** |
+   | 128 KiB | 14,563 | 129,446 B | 144,863 B | 494.29 | 497.50 | **136.4 KiB** |
+   | 1 MiB | 116,508 | 1,035,599 B | 1,152,961 B | 3,407.32 | 3,463.10 | **136.4 KiB** |
+   | 4 MiB | 466,033 | 4,142,439 B | 4,609,326 B | 13,957.03 | 14,080.75 | **136.4 KiB** |
+
+   内存检查 `pass=true`（上限 16 MiB；64 KiB～4 MiB 峰值完全持平 139,651 B 上限）；
+   临时文件峰值即最大 spool 4,609,326 B（报文落盘，不计入解析内存）。
+   裸解析对照（不开 tracemalloc）：4.4 MiB/466,033 值约 3.03 s；开启请求级计量约
+   14.8 s——API 的 `finalize_ms` 区间内含计量，是偏保守的耗时。
+4. **解析器切分不变性的单元级证据**：377 个切分点穷举（含中文/转义/conf 的场景体）
+   签名逐字节一致；12,000 值大数组在 10 种分片粒度下 digest/统计与整块一致；
+   200,000 值（1.5 MiB）文件驱动解析 tracemalloc 峰值 0.13 MiB。
+5. 人工联调期间对 8011/8012 两个真实服务的 58+ 个 HTTP 请求日志无 5xx/异常；
+   所有预期 404/400/415 均由 TestClient 用例覆盖。
+
+## R4. 交付前核对（实际执行）
+
+- `/tmp/review-venv/bin/python -m pytest tests -q` → **49 passed**（最后一次 BOM 改动后）。
+- `PYTHON=/tmp/review-venv/bin/python bash scripts/selftest.sh` → **EXIT=0**
+  （完整六步，日志 `/tmp/selftest-review.log`）。
+- `python -m compileall app examples tools` 通过；`bash -n scripts/selftest.sh` 通过；
+  `docker-compose.yml` 经 PyYAML 解析，服务列表
+  `[api, review-replay, review-bench, bench]`。
+- 路由注册表确认 5 条 `/v1/review/...` 与 `/api/v1/review/reconcile` 均挂载。
+- 证据文件入库工作区：`reports/review_replay_report.json`（26/26）、
+  `reports/review_overhead_report.json`（六档）、`reports/review_overhead_quick.json`、
+  `reports/benchmark_report.json`（selftest 复跑 PASS）。
+- 未新增任何第三方运行时依赖（复核链路与回放/基准均为标准库），Dockerfile 现有
+  `COPY app/ examples/ tools/ tests/ fixtures/ scripts/` 已覆盖全部新文件，无需改镜像。
+
+## R5. 还剩什么 / 限制（如实说明）
+
+1. **本沙箱仍无 Docker 守护进程与 docker/podman 二进制**（无 `/var/run/docker.sock`、
+   非 root 无法 `apt install`），因此 `docker compose up --build` 与两个新 profile
+   未在本机实际执行。已用等价方式验证：同一 Python 3.11.2 + 钉版本依赖的 venv 中按
+   Docker CMD 形态启动 `uvicorn app.main:app` 并跑通全部回放/基准；compose YAML 语法
+   与 `depends_on: service_healthy` 结构经解析校验；新代码零新依赖且都在被 COPY 的
+   目录内。在有 Docker 的环境应执行
+   `docker compose up --build api`、`docker compose --profile replay run --rm review-replay`、
+   `docker compose --profile review-bench run --rm review-bench` 做一次终验。
+2. 解析器为纯标准库逐字符状态机，吞吐约 1.5 MB/s（裸）/ 计量下更低；对题设的
+   裁窗批次（15 窗级、conf 可选）为毫秒～秒级，且内存有界是硬指标、已达标。若未来
+   单批 conf 达数十 MiB 且对延迟敏感，可加正则快速路径或把该流式扫描下沉到既有 C++
+   内核（`cpp/`），当前不影响正确性与内存契约。
+3. 清单会话为**单进程内存态**（默认 TTL 1 h、上限 256），与现有 compose 单 `api`
+   容器/单 uvicorn worker 部署一致；若多副本/多 worker 水平扩展，需把会话换到共享
+   存储或改用无状态信封端点 `/v1/review/reconcile`（该端点不依赖会话）。
+4. 复核 API 只做结果核对与重跑清单，不触发实际重跑调度（题意要求“找出哪些裁窗需要
+   重跑”，重跑编排属值班/上游系统）；也不含复判模型推理本身。
+5. 未做 git commit/push（用户未要求）。当前工作区 git 索引处于初始归档后的
+   “全部文件 staged-deletion + 工作区未跟踪”状态（环境快照所致），所有交付文件均在
+   `/workspace` 工作区且测试/回放可复现；如需提交，提交信息将附带
+   `Co-Authored-By: Claude Code <noreply@anthropic.com>`。
+

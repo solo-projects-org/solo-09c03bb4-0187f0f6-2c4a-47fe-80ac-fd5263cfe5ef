@@ -1,0 +1,274 @@
+{
+  "generated_at_utc": "2026-12-08T21:43:19Z",
+  "base_url": "http://127.0.0.1:8012",
+  "python": "3.11.2",
+  "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.36",
+  "modes": [
+    {
+      "transport": "whole",
+      "http_status": 200,
+      "client_ms": 487.57,
+      "metrics": {
+        "finalize_ms": 480.868,
+        "parse_peak_bytes": 143233,
+        "parse_current_bytes": 26186,
+        "process_max_rss_bytes": 114335744,
+        "temp_spool_bytes": 90017,
+        "temp_peak_bytes": 90017,
+        "temp_active_files": 1,
+        "parse_block_bytes": 65536,
+        "confidence_values_scanned": 9006,
+        "body_bytes": 90017
+      }
+    },
+    {
+      "transport": "envelope-whole",
+      "http_status": 200,
+      "client_ms": 430.51,
+      "metrics": {
+        "finalize_ms": 353.763,
+        "parse_peak_bytes": 142837,
+        "parse_current_bytes": 22558,
+        "process_max_rss_bytes": 114335744,
+        "temp_spool_bytes": 90275,
+        "temp_peak_bytes": 90275,
+        "temp_active_files": 1,
+        "parse_block_bytes": 65536,
+        "confidence_values_scanned": 9006,
+        "body_bytes": 90275
+      }
+    },
+    {
+      "transport": "byte-chunk-1",
+      "http_status": 200,
+      "client_ms": 1079.11,
+      "metrics": {
+        "finalize_ms": 438.225,
+        "parse_peak_bytes": 141656,
+        "parse_current_bytes": 21265,
+        "process_max_rss_bytes": 114335744,
+        "temp_spool_bytes": 90017,
+        "temp_peak_bytes": 90275,
+        "temp_active_files": 1,
+        "parse_block_bytes": 65536,
+        "confidence_values_scanned": 9006,
+        "body_bytes": 90017
+      }
+    },
+    {
+      "transport": "chunk-7",
+      "http_status": 200,
+      "client_ms": 540.64,
+      "semantic_match_whole": true
+    },
+    {
+      "transport": "chunk-64",
+      "http_status": 200,
+      "client_ms": 419.72,
+      "semantic_match_whole": true
+    },
+    {
+      "transport": "chunk-4096",
+      "http_status": 200,
+      "client_ms": 405.3,
+      "semantic_match_whole": true
+    },
+    {
+      "transport": "truncated-whole-prefix",
+      "http_status": 200,
+      "client_ms": 362.15,
+      "body_bytes": 89428,
+      "metrics": {
+        "finalize_ms": 353.423,
+        "parse_peak_bytes": 141424,
+        "parse_current_bytes": 19424,
+        "process_max_rss_bytes": 114335744,
+        "temp_spool_bytes": 89428,
+        "temp_peak_bytes": 90275,
+        "temp_active_files": 1,
+        "parse_block_bytes": 65536,
+        "confidence_values_scanned": 9006,
+        "body_bytes": 89428
+      }
+    },
+    {
+      "transport": "truncated-byte-prefix",
+      "http_status": 200,
+      "client_ms": 1051.87,
+      "body_bytes": 89428
+    },
+    {
+      "transport": "multiview-chunk64",
+      "http_status": 200,
+      "client_ms": 77.24,
+      "metrics": {
+        "finalize_ms": 5.906,
+        "parse_peak_bytes": 76875,
+        "parse_current_bytes": 14893,
+        "process_max_rss_bytes": 114335744,
+        "temp_spool_bytes": 774,
+        "temp_peak_bytes": 90275,
+        "temp_active_files": 1,
+        "parse_block_bytes": 65536,
+        "confidence_values_scanned": 0,
+        "body_bytes": 774
+      }
+    }
+  ],
+  "checks": [
+    {
+      "case": "crop-api-200",
+      "pass": true,
+      "detail": "HTTP 200, batch_size=15, native_ms=11.97"
+    },
+    {
+      "case": "manifest-from-crop-response",
+      "pass": true,
+      "detail": "15 ids, first=WP-SPARSE-01, last=WP-DUP-01"
+    },
+    {
+      "case": "whole-http-200",
+      "pass": true,
+      "detail": "HTTP 200, client 487.6 ms"
+    },
+    {
+      "case": "whole-usable-order",
+      "pass": true,
+      "detail": "usable seqs=[0, 2, 5, 6, 7, 9, 10, 11, 12, 13, 14]"
+    },
+    {
+      "case": "whole-rerun-order",
+      "pass": true,
+      "detail": "rerun seqs=[1, 3, 4, 8] reasons=[['MISSING'], ['VERDICT_CONFLICT'], ['WORKPIECE_MISMATCH'], ['MISSING']]"
+    },
+    {
+      "case": "whole-out-of-manifest",
+      "pass": true,
+      "detail": "out_of_manifest seqs=[15, 99]"
+    },
+    {
+      "case": "whole-incomplete-views",
+      "pass": true,
+      "detail": "incomplete=['WP-SPARSE-02', 'WP-SPARSE-04', 'WP-OVL-01', 'WP-OVL-05']"
+    },
+    {
+      "case": "whole-duplicate-once",
+      "pass": true,
+      "detail": "seq2 occurrences=2 collapsed=1"
+    },
+    {
+      "case": "whole-big-conf-verified",
+      "pass": true,
+      "detail": "seq10 conf count=9000 digest=b38036d640fe4c66..."
+    },
+    {
+      "case": "whole-metrics-present",
+      "pass": true,
+      "detail": "finalize=480.868 ms, parse_peak=143233 B, temp=90017 B, temp_peak=90017 B"
+    },
+    {
+      "case": "envelope-http-200",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "case": "envelope-semantic-equals-session",
+      "pass": true,
+      "detail": "envelope report semantic payload == session report"
+    },
+    {
+      "case": "byte-http-200",
+      "pass": true,
+      "detail": "HTTP 200, client 1079.1 ms"
+    },
+    {
+      "case": "byte-conclusion-equals-whole",
+      "pass": true,
+      "detail": "1-byte split conclusion identical to whole block (90017 bytes)"
+    },
+    {
+      "case": "chunk7-invariance",
+      "pass": true,
+      "detail": "chunk_size=7: semantic == whole"
+    },
+    {
+      "case": "chunk64-invariance",
+      "pass": true,
+      "detail": "chunk_size=64: semantic == whole"
+    },
+    {
+      "case": "chunk4096-invariance",
+      "pass": true,
+      "detail": "chunk_size=4096: semantic == whole"
+    },
+    {
+      "case": "trunc-http-200",
+      "pass": true,
+      "detail": "HTTP 200 (partial report is still 200)"
+    },
+    {
+      "case": "trunc-flagged",
+      "pass": true,
+      "detail": "truncation={'at_bytes': 89428, 'reason': '字符串（键或工件号/置信度外的文本）在闭合引号之前被截断', 'complete_items_preserved': 6}"
+    },
+    {
+      "case": "trunc-preserved-count",
+      "pass": true,
+      "detail": "complete_items_preserved=6"
+    },
+    {
+      "case": "trunc-usable-prefix",
+      "pass": true,
+      "detail": "usable seqs=[0, 2, 5, 10, 14]"
+    },
+    {
+      "case": "trunc-rerun-covers-unreceived",
+      "pass": true,
+      "detail": "rerun seqs=[1, 3, 4, 6, 7, 8, 9, 11, 12, 13]"
+    },
+    {
+      "case": "trunc-byte-split-identical",
+      "pass": true,
+      "detail": "truncated prefix byte-split conclusion == block prefix"
+    },
+    {
+      "case": "multiview-crop-200",
+      "pass": true,
+      "detail": "relabeled crop response returns 15 ids with repeats"
+    },
+    {
+      "case": "multiview-incomplete-marked",
+      "pass": true,
+      "detail": "incomplete_views=[{'workpiece_id': 'WP-MV-A', 'view_seqs': [0, 4, 9], 'view_count': 3, 'available_view_seqs': [0, 9], 'unavailable_seqs': [4], 'reasons': {'4': ['MISSING']}}]"
+    },
+    {
+      "case": "multiview-rerun-list",
+      "pass": true,
+      "detail": "rerun=[4]"
+    }
+  ],
+  "crop_call_ms": 316.0,
+  "manifest_ids": [
+    "WP-SPARSE-01",
+    "WP-SPARSE-02",
+    "WP-SPARSE-03",
+    "WP-SPARSE-04",
+    "WP-OVL-01",
+    "WP-OVL-02",
+    "WP-OVL-03",
+    "WP-OVL-04",
+    "WP-OVL-05",
+    "WP-TINY-01",
+    "WP-TINY-02",
+    "WP-TINY-03",
+    "WP-PAD-01",
+    "WP-PAD-02",
+    "WP-DUP-01"
+  ],
+  "all_pass": true,
+  "summary": {
+    "total_checks": 26,
+    "passed": 26,
+    "failed": 0
+  }
+}

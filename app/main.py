@@ -30,18 +30,25 @@ from pydantic import ValidationError
 
 from . import __version__
 from .native import load_library
+from .review_api import router as review_router
 from .schemas import BatchRequest, BatchResponse, CropIn, FrameIn
 from .service import BatchRejected, process_batch
 
 app = FastAPI(
-    title="NV12 批量裁窗复判张量服务",
+    title="NV12 批量裁窗复判张量服务 + 复判结果核对",
     description=(
         "接收带帧号的 NV12 原始帧（宽高/行步长）与等大裁窗请求，"
         "由 C++ 融合内核直接生成 RGB 顺序 float32 NCHW 批量张量，"
-        "按裁窗请求顺序回传张量与工件号。BT.601 有限范围公式。"
+        "按裁窗请求顺序回传张量与工件号。BT.601 有限范围公式。\n\n"
+        "另提供复判进程断尾结果的流式核对 API：以裁窗响应 "
+        "workpiece_ids 为清单，分片接收 UTF-8 JSON 结果数组，"
+        "去重/冲突/错配/缺报/清单外序号/截断处理，按原序出可用判定与重跑清单，"
+        "标出视角未齐工件，并报告解析内存峰值、临时文件峰值与出清单耗时。"
     ),
     version=__version__,
 )
+
+app.include_router(review_router)
 
 
 @app.exception_handler(BatchRejected)
@@ -79,14 +86,19 @@ def healthz() -> JSONResponse:
 @app.get("/")
 def root() -> dict[str, Any]:
     return {
-        "service": "nv12-batch-crops",
+        "service": "nv12-batch-crops + review-reconciliation",
         "version": __version__,
         "endpoints": {
             "convert": "POST /v1/nv12/batch-crops (JSON base64 or multipart)",
+            "review_session_create": "POST /v1/review/sessions",
+            "review_results_stream": "POST /v1/review/sessions/{session_id}/results",
+            "review_reconcile_one_shot": "POST /v1/review/reconcile "
+            "(envelope {workpiece_ids, results}; alias /api/v1/review/reconcile)",
             "health": "GET /healthz",
             "docs": "/docs",
         },
-        "note": "See README.md and examples/call_api.py for a runnable example.",
+        "note": "See README.md, examples/call_api.py and "
+        "examples/replay_review.py for runnable examples.",
     }
 
 

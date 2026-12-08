@@ -1,3 +1,14 @@
+# Multi-image: compile the C++ shared library + benchmark binary with
+# g++, then run the FastAPI service on a slim Python image.
+#
+# Common usage:
+#   docker compose up --build api                         # start the API
+#   docker compose --profile replay run --rm review-replay
+#       # whole-block / byte-by-byte / truncated-tail API replays + multi-view
+#       # evidence -> ./reports/review_replay_report.json
+#   docker compose --profile review-bench run --rm review-bench
+#       # confidence-array size overhead -> ./reports/review_overhead_report.json
+#   docker compose --profile bench run --rm bench          # native NV12 bench
 services:
   api:
     build:
@@ -10,10 +21,75 @@ services:
     environment:
       - NV12_LIB_PATH=/app/build/libnv12batch.so
       - NV12_MAX_BATCH_BYTES=268435456
+      # Review reconciliation spool / metrics tuning (defaults shown).
+      - NV12_REVIEW_MAX_BODY_BYTES=268435456
+      - NV12_REVIEW_TMPDIR=/tmp
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
     # Callable example against the running service:
     #   python examples/call_api.py --base-url http://localhost:8000
     #   bash examples/curl_example.sh
+
+  # Review-result reconciliation replay: real crop response -> manifest, then
+  # whole-block / 1-byte / chunk-matrix / truncated-tail replays, envelope
+  # cross-check and a multi-view workpiece scenario. Writes evidence to the
+  # host ./reports directory.
+  review-replay:
+    image: nv12-batch-crops:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["replay"]
+    container_name: nv12-review-replay
+    depends_on:
+      api:
+        condition: service_healthy
+    command:
+      - python
+      - examples/replay_review.py
+      - --base-url
+      - http://api:8000
+      - --mode
+      - all
+      - --out
+      - /app/reports/review_replay_report.json
+    volumes:
+      - ./reports:/app/reports
+    restart: "no"
+
+  # Confidence-array size overhead / bounded-memory measurement against the
+  # live API. Report written to ./reports/review_overhead_report.json.
+  review-bench:
+    image: nv12-batch-crops:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["review-bench"]
+    container_name: nv12-review-bench
+    depends_on:
+      api:
+        condition: service_healthy
+    command:
+      - python
+      - tools/bench_review.py
+      - --base-url
+      - http://api:8000
+      - --out
+      - /app/reports/review_overhead_report.json
+      - --sizes
+      - 0,1024,65536,131072,1048576,4194304
+      - --repeats
+      - "3"
+      - --warmup
+      - "1"
+    volumes:
+      - ./reports:/app/reports
+    restart: "no"
 
   # One-off native benchmark (fused vs full-frame baseline) on the fixed
   # fixture. Run with:

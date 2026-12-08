@@ -1,6 +1,6 @@
 {
   "tool": "nv12_batch_bench",
-  "generated_at_utc": "2026-12-08T16:57:56Z",
+  "generated_at_utc": "2026-12-08T21:37:34Z",
   "host": {
     "sysname": "Linux",
     "release": "7.0.0-42-generic",
@@ -29,19 +29,19 @@
   "paths": {
     "fused_direct": {
       "description": "NV12 -> RGB float32 NCHW directly at selected crop coordinates; no full-frame RGB intermediate",
-      "median_ms": 11.3301,
-      "min_ms": 10.0873,
-      "mean_ms": 11.9211,
-      "p95_ms": 15.0761,
+      "median_ms": 10.7312,
+      "min_ms": 9.814,
+      "mean_ms": 11.1265,
+      "p95_ms": 13.9481,
       "temp_peak_bytes": 0,
       "temp_peak_mib": 0.0
     },
     "baseline_fullframe_then_crop": {
       "description": "convert each referenced full frame to packed float32 RGB (clamped BT.601 values) temp image, then crop and normalize",
-      "median_ms": 15.9803,
-      "min_ms": 13.9328,
-      "mean_ms": 17.1416,
-      "p95_ms": 22.9931,
+      "median_ms": 15.0064,
+      "min_ms": 13.639,
+      "mean_ms": 15.7928,
+      "p95_ms": 21.6232,
       "temp_layout": "packed RGB float32 per full frame",
       "temp_peak_bytes": 11059200,
       "temp_peak_mib": 10.5469,
@@ -49,7 +49,7 @@
       "temp_cumulative_bytes": 16453632
     }
   },
-  "median_speedup_baseline_over_fused": 1.41043,
+  "median_speedup_baseline_over_fused": 1.39839,
   "parity": {
     "compared_float_values": 2257920,
     "exact_bitwise_mismatches": 0,

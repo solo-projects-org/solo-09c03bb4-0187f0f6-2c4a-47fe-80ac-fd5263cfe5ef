@@ -1,0 +1,115 @@
+{
+  "generated_at_utc": "2026-12-08T21:43:30Z",
+  "base_url": "http://127.0.0.1:8012",
+  "environment": {
+    "python": "3.11.2",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.36",
+    "machine": "x86_64"
+  },
+  "manifest": {
+    "source": "crop-response manifest.json",
+    "window_count": 15
+  },
+  "parameters": {
+    "sizes_target_bytes": [
+      0,
+      65536,
+      1048576
+    ],
+    "repeats": 1,
+    "warmup": 0,
+    "chunk_send_bytes": 65536
+  },
+  "memory_check": {
+    "max_parse_peak_bytes": 139651,
+    "memory_limit_bytes": 16777216,
+    "largest_vs_smallest_peak_ratio": 1.0,
+    "pass": true,
+    "interpretation": "parse_peak is tracemalloc Python-allocation peak of parse+reconcile per request; confidence values are streamed with O(1) state, so it must not grow with conf array length (body is spooled to disk)."
+  },
+  "rows": [
+    {
+      "size_target_bytes": 0,
+      "conf_values": 0,
+      "conf_serialized_bytes": 0,
+      "body_bytes_median": 845,
+      "finalize_ms_median": 4.596,
+      "finalize_ms_min": 4.596,
+      "finalize_ms_max": 4.596,
+      "client_ms_median": 7.149,
+      "parse_peak_bytes_median": 77236,
+      "parse_peak_bytes_max": 77236,
+      "temp_spool_bytes": 845,
+      "temp_peak_bytes": 90275,
+      "finalize_ms_per_mib_conf": null
+    },
+    {
+      "size_target_bytes": 65536,
+      "conf_values": 7281,
+      "conf_serialized_bytes": 64718,
+      "body_bytes_median": 72853,
+      "finalize_ms_median": 300.146,
+      "finalize_ms_min": 300.146,
+      "finalize_ms_max": 300.146,
+      "client_ms_median": 304.346,
+      "parse_peak_bytes_median": 139651,
+      "parse_peak_bytes_max": 139651,
+      "temp_spool_bytes": 72853,
+      "temp_peak_bytes": 90275,
+      "finalize_ms_per_mib_conf": 4863.035
+    },
+    {
+      "size_target_bytes": 1048576,
+      "conf_values": 116508,
+      "conf_serialized_bytes": 1035599,
+      "body_bytes_median": 1152961,
+      "finalize_ms_median": 4420.384,
+      "finalize_ms_min": 4420.384,
+      "finalize_ms_max": 4420.384,
+      "client_ms_median": 4498.107,
+      "parse_peak_bytes_median": 139651,
+      "parse_peak_bytes_max": 139651,
+      "temp_spool_bytes": 1152961,
+      "temp_peak_bytes": 1152961,
+      "finalize_ms_per_mib_conf": 4475.775
+    }
+  ],
+  "runs": [
+    {
+      "size_target_bytes": 0,
+      "conf_values": 0,
+      "conf_serialized_bytes": 0,
+      "body_bytes": 845,
+      "client_ms": 7.149,
+      "finalize_ms": 4.596,
+      "parse_peak_bytes": 77236,
+      "process_max_rss_bytes": 114335744,
+      "temp_spool_bytes": 845,
+      "temp_peak_bytes": 90275
+    },
+    {
+      "size_target_bytes": 65536,
+      "conf_values": 7281,
+      "conf_serialized_bytes": 64718,
+      "body_bytes": 72853,
+      "client_ms": 304.346,
+      "finalize_ms": 300.146,
+      "parse_peak_bytes": 139651,
+      "process_max_rss_bytes": 114335744,
+      "temp_spool_bytes": 72853,
+      "temp_peak_bytes": 90275
+    },
+    {
+      "size_target_bytes": 1048576,
+      "conf_values": 116508,
+      "conf_serialized_bytes": 1035599,
+      "body_bytes": 1152961,
+      "client_ms": 4498.107,
+      "finalize_ms": 4420.384,
+      "parse_peak_bytes": 139651,
+      "process_max_rss_bytes": 114335744,
+      "temp_spool_bytes": 1152961,
+      "temp_peak_bytes": 1152961
+    }
+  ]
+}
